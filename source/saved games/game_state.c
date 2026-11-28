@@ -209,6 +209,8 @@ static game_state_before_load_proc before_load_procs[] =
 	/* port: (and the inputs their functions were computed from are not
 	theirs: objects.c's object_function_inputs) */
 	object_function_inputs_forget,
+	/* port: clear cached object BSP indices so loaded objects restore their BSP from pad[0] */
+	object_bsp_indices_forget,
 };
 
 static game_state_after_load_proc after_load_procs[] =
@@ -319,6 +321,8 @@ void game_state_initialize_for_new_map(
 	/* port: (and the inputs their functions were computed from are not
 	theirs: objects.c's object_function_inputs) */
 	object_function_inputs_forget();
+	/* port: clear cached object BSP indices on map start */
+	object_bsp_indices_forget();
 	game_state_note_event("map start");
 	game_state_data_arrays_new_map();
 

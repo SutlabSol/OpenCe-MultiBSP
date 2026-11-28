@@ -485,6 +485,8 @@ void object_count_update(long object_index);
 long object_update_count(long object_index);
 short object_get_bsp_index(long object_index);
 boolean object_switch_bsp(long object_index, short new_bsp_index);
+/* port: clear cached object BSP indices before game_state load or map start */
+void object_bsp_indices_forget(void);
 void objects_memory_compact(void);
 
 

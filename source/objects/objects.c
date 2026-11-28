@@ -1765,11 +1765,14 @@ void object_function_inputs_forget(
 	long index;
 
 	for (index = 0; index < MAXIMUM_OBJECTS_PER_MAP; index++)
-	{
 		object_function_inputs[index].object_index = NONE;
-		/* port: clear cached BSP indices so a loaded game_state restores each object's BSP from object->object.pad[0] */
-		object_bsp_index[index] = NONE;
-	}
+}
+
+/* port: clear cached BSP indices so a loaded game_state restores each object's BSP from object->object.pad[0] */
+void object_bsp_indices_forget(
+	void)
+{
+	csmemset(object_bsp_index, 0xFF, sizeof(object_bsp_index));
 }
 
 void object_function_values_for_render(
