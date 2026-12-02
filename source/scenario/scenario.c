@@ -196,6 +196,7 @@ symbols in this file:
 #include "structures/structure_bsp_definitions.h"
 #include "units/units.h"
 #include "structure_culling.h" /* port: port/linux/game/structure_culling.c */
+#include "rasterizer/rasterizer.h" /* port: rasterizer_lights_reset_for_new_structure_bsp */
 
 /* ---------- constants */
 
@@ -1289,11 +1290,13 @@ boolean scenario_switch_structure_bsp(
 
 		match_assert("c:\\halo\\SOURCE\\scenario\\scenario.c", 0x2B7, global_scenario);
 
+#ifndef HARNESS_H
 		/* port: when all BSPs are resident in multi-BSP mode, switching the primary BSP
 		neither unloads the previous BSP nor disconnects objects/AI/lights in other BSPs */
 		if (scenario_multi_bsp_enabled && scenario_loaded_structure_bsps[structure_bsp_index])
 		{
-			had_old_structure_bsp = (global_structure_bsp_index != NONE);
+			old_structure_bsp_index = global_structure_bsp_index;
+			had_old_structure_bsp = (old_structure_bsp_index != NONE);
 			main_stop_time();
 			collision_log_enable(FALSE);
 
@@ -1305,9 +1308,14 @@ boolean scenario_switch_structure_bsp(
 			global_structure_bsp_index = structure_bsp_index;
 			active_structure_bsp_index = structure_bsp_index;
 			structure_culling_structure_bsp_loaded();
+			/* port: its lens flare markers seen anew (rasterizer_lights.c) */
+			rasterizer_lights_reset_for_new_structure_bsp();
 
+			result = structure_bsp_index != old_structure_bsp_index;
 			if (had_old_structure_bsp)
 			{
+				if (result)
+					objects_clear_activating_cluster();
 				object_types_reconnect_to_structure_bsp();
 				ai_reconnect_to_structure_bsp();
 				observer_reconnect_to_structure_bsp();
@@ -1317,8 +1325,9 @@ boolean scenario_switch_structure_bsp(
 
 			collision_log_enable(TRUE);
 			main_start_time();
-			return TRUE;
+			return result;
 		}
+#endif
 
 		main_stop_time();
 		collision_log_enable(FALSE);
@@ -1333,6 +1342,7 @@ boolean scenario_switch_structure_bsp(
 				&global_scenario->structure_bsp_references,
 				global_structure_bsp_index,
 				struct scenario_structure_bsp_reference));
+#ifndef HARNESS_H
 			if (old_structure_bsp_index >= 0 &&
 				old_structure_bsp_index < MAXIMUM_STRUCTURE_BSPS_PER_SCENARIO)
 			{
@@ -1340,6 +1350,7 @@ boolean scenario_switch_structure_bsp(
 				scenario_loaded_collision_bsps[old_structure_bsp_index] = NULL;
 				scenario_loaded_bsp3ds[old_structure_bsp_index] = NULL;
 			}
+#endif
 			scenario_globals->structure_bsp_index = NONE;
 			global_structure_bsp_index = NONE;
 		}
@@ -1411,19 +1422,26 @@ boolean scenario_switch_structure_bsp(
 				struct collision_bsp);
 			scenario_globals->structure_bsp_index = structure_bsp_index;
 			global_structure_bsp_index = structure_bsp_index;
+#ifndef HARNESS_H
 			active_structure_bsp_index = structure_bsp_index;
 			scenario_loaded_structure_bsps[structure_bsp_index] = global_structure_bsp;
 			scenario_loaded_collision_bsps[structure_bsp_index] = global_collision_bsp;
 			scenario_loaded_bsp3ds[structure_bsp_index] = global_bsp3d;
+#endif
 			/* port: cache buckets while the newly current bsp's tags are loaded */
 			structure_culling_structure_bsp_loaded();
+			/* port: its lens flare markers seen anew (rasterizer_lights.c) */
+			rasterizer_lights_reset_for_new_structure_bsp();
 
+			/* port: recovery can reinstall the old BSP. Its scripted camera
+			cluster is still valid, but another BSP owns different clusters. */
+			result = structure_bsp_index != old_structure_bsp_index;
 			if (had_old_structure_bsp)
 			{
+				if (result)
+					objects_clear_activating_cluster();
 				scenario_call_reconnect_to_structure_bsp_procs();
 			}
-			/* port: (not when it is the old one, loaded again) */
-			result = structure_bsp_index != old_structure_bsp_index;
 		}
 
 		collision_log_enable(TRUE);
